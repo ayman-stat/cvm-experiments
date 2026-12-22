@@ -14,7 +14,7 @@
 # %% [markdown]
 # # 03 · Uplift and offer policy: who should get which e-mail?
 #
-# **Summary.** The production uplift model is reproduced exactly: every customer's score, the decile check (top decile +13.1 points
+# **Summary.** The report's uplift model is reproduced exactly: every customer's score, the decile check (top decile +13.1 points
 # of visits observed vs 6.1 on average), the targeting curve ($14,274 at 30% targeting, $49,734 at 100%) and the policy
 # table with its intervals (Mens to everyone $770 per 1,000 customers, the purchase-history rule $776, the model's
 # next-best offer $777). The deeper finding is about where the heterogeneity is. **Only the Womens e-mail has a
@@ -25,7 +25,7 @@
 # everyone" (paired 95% CI -$148 to +$171)**. A LightGBM T-learner and a transformed-outcome learner rank no better. Spend
 # is too sparse to learn from (spend-trained rankings reach |z| of 2.1 at best), so visit is the right ranking target.
 # **Recommendation:** send everyone the Mens e-mail and keep a 10% no-e-mail hold-out. Use the uplift ranking only when
-# contacts are limited, where its top 10% returns 3.6x the spend of a random 10%. Do not spend a test on personalised vs
+# contacts are limited, where its top 5-20% beat a random list on visits; on spend its top 10% returns 3.6x a random 10%, with a wide interval. Do not spend a test on personalised vs
 # "Mens to everyone": at the observed edge it would need about 94 million customers per arm.
 
 # %%
@@ -112,11 +112,11 @@ plt.show()
 # %% [markdown]
 # Read along a row: whatever a ranking was trained on, it is easiest to verify on visits. Visit is the outcome on which
 # differences in uplift are measurable at this sample size. That is why the ETL ranks on visit and values policies on spend,
-# where randomisation makes the policy-level estimate unbiased even though individual spend uplift cannot be learnt.
+# where randomisation identifies the policy-level value even though individual spend uplift cannot be learnt.
 
 
 # %% [markdown]
-# ## 2. Reproduce the production uplift model
+# ## 2. Reproduce the report's uplift model
 #
 # The ETL fits a cross-fitted logistic T-learner on visits (5 folds, seed 7, C = 0.5). Each customer's predicted uplift
 # for each e-mail is P(visit | e-mail) - P(visit | no e-mail). The model's offer is the e-mail with the larger uplift.
@@ -164,14 +164,14 @@ parity
 #
 # ## 3. Alternative learners on the same cross-fitted folds
 #
-# Two alternatives to the production logistic T-learner, fitted on the same folds:
+# Two alternatives to the report's logistic T-learner, fitted on the same folds:
 #
 # * **LightGBM T-learner**: the same structure with gradient-boosted arm models, which can find non-linear segments.
 # * **Transformed outcome**: one LightGBM regression per e-mail on Z = 2 x visit x (+1 e-mailed / -1 control), whose
 #   expectation *is* the uplift. It models the difference directly instead of two levels.
 #
 # Each is judged per e-mail on its own randomised comparison (that arm vs control): the uplift curve, AUUC with a
-# bootstrap interval, the paired AUUC difference vs the production model, and the share of all incremental visits
+# bootstrap interval, the paired AUUC difference vs the report's model, and the share of all incremental visits
 # captured by the top 30%.
 
 # %%
@@ -201,10 +201,10 @@ learners = pd.DataFrame(learners).set_index(["treatment", "learner"])
 learners
 
 # %% [markdown]
-# No alternative learner beats the production logistic T-learner: the paired AUUC differences (-0.0003 to -0.0008) all have
+# No alternative learner beats the report's logistic T-learner: the paired AUUC differences (-0.0003 to -0.0008) all have
 # intervals spanning zero. On the Mens e-mail, every learner's AUUC interval includes zero. On the Womens e-mail, all three
 # find the same group. The LightGBM T-learner gets more of the extra visits into its top 30% (48% vs 40%) but loses ground
-# further down. With no evidence of a better ranking, the simpler production model stays.
+# further down. With no evidence of a better ranking, the simpler report model stays.
 
 
 # %%

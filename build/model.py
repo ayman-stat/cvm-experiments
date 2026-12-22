@@ -225,17 +225,19 @@ RETURN IF(_se > 0, 2 * (1 - NORM.S.DIST(ABS(DIVIDE(m1 - m2, _se)), TRUE)))"""),
 ]
 
 
-def build(local=True):
+def build(local=False):
+    """Default: read the CSVs from GitHub, with a placeholder local folder. local=True (--local) uses this checkout's data folder."""
     upl = field_param("Uplift by", [("Purchase history", "'Email Test'[Purchased]"), ("Recency", "'Email Test'[RecencyBand]"),
                                     ("Past-year spend", "'Email Test'[HistoryBand]"), ("Channel", "'Email Test'[Channel]"),
                                     ("Area type", "'Email Test'[ZipCode]"), ("Customer type", "'Email Test'[CustomerType]")],
                       desc="Field parameter: the segment dimension for the customised-offer analysis.")
     tables = TABLES + [measure_table("KPI", MEASURES, "All report measures, organised in display folders."), upl]
-    exprs = csv_expressions(REPO, os.path.join(ROOT, "data") + "\\", default="Local" if local else "GitHub")
+    folder = os.path.join(ROOT, "data") + "\\" if local else f"C:\\path\\to\\{REPO}\\data\\"
+    exprs = csv_expressions(REPO, folder, default="Local" if local else "GitHub")
     write_model(os.path.join(ROOT, f"{NAME}.SemanticModel"), NAME, tables, RELS, exprs, functions=FUNCTIONS,
                 desc="CVM Experiments: customer lifecycle (UCI Online Retail II) and a randomised offer test (MineThatData) in one model.")
 
 
 if __name__ == "__main__":
-    build(local="--github" not in sys.argv)
+    build(local="--local" in sys.argv)
     print("model written")

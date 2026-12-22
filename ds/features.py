@@ -1,6 +1,6 @@
 """Data loading and feature engineering for the CVM notebooks (imported by the notebooks and by tests/test_features.py).
 
-Mirrors etl/build_data.py, the production ETL behind the Power BI report, so the notebooks reproduce its numbers:
+Mirrors etl/build_data.py, the ETL behind the Power BI report, so the notebooks reproduce its numbers:
 
 * Online Retail II: the same cleaning rules, the same order table and the same snapshot(t) churn features and label
   (no order in the 90 days from t). One deliberate change: a customer's country is the mode of their lines *before* t.
@@ -31,7 +31,7 @@ FEAT_LABEL = {"recency_days": "Days since last order", "tenure_days": "Customer 
               "avg_gap_days": "Average days between orders", "is_uk": "UK customer"}
 SNAPSHOTS = {"train": "2011-03-01", "valid": "2011-06-01", "test": "2011-09-01"}
 HORIZON, LOOKBACK = 90, 365
-# the production champion (etl/build_data.py)
+# the report benchmark champion (etl/build_data.py)
 HGB_PARAMS = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=40, l2_regularization=1.0, random_state=42)
 
 

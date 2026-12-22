@@ -6,16 +6,16 @@
 
 **Status:** independent historical public-data analysis; not approved or deployed for live decisions. Report benchmarks are retained for reproducibility. Challenger recommendations are candidates for prospective validation, not release approvals.
 
-**Evidence boundary:** Historical retail purchase snapshots and a separate randomized email experiment; never join customer identities across the datasets.
+**Evidence boundary:** Historical retail purchase snapshots and a separate randomised e-mail experiment; never join customer identities across the datasets.
 
-**Release acceptance:** Monitor score PSI, matured 90-day churn calibration, contact costs and incremental margin. Treat the 10% save-rate assumption as a scenario; run an independently randomized retention test before using it.
+**Release acceptance:** Monitor score PSI, matured 90-day churn calibration, contact costs and incremental margin. Treat the 10% save-rate assumption as a scenario; run an independently randomised retention test before using it.
 
 **Operational ownership:** a real deployment would require named business, data and model-risk owners, documented approval, monitoring and rollback. Thresholds below are proposed operating rules, not evidence that monitoring is running.
 
 ---
 
 Two models feed the Power BI report. Both are built in `etl/build_data.py` and reproduced, tested and extended in
-`ds/notebooks/`. Numbers below come from `ds/reports/metrics.json`, written by the notebooks.
+`ds/notebooks/`. Numbers below come from `ds/reports/metrics.json` and the executed notebooks.
 
 ---
 
@@ -24,10 +24,10 @@ Two models feed the Power BI report. Both are built in `etl/build_data.py` and r
 | | |
 |---|---|
 | **Intended use** | Rank active customers once a quarter for a retention contact; size the contact budget. Not for pricing, credit or any individual decision without a human in the loop. |
-| **Owner** | Mohamed Ayman (CVM data science) |
-| **Data** | UCI Online Retail II (CC BY 4.0): order lines of a UK online gift wholesaler, 1 Dec 2009 - 9 Dec 2011. 805,830 clean lines, 5,875 customers with an ID (about 85% of sales). |
+| **Owner** | Mohamed Ayman (author) |
+| **Data** | UCI Online Retail II (CC BY 4.0): order lines of a UK online gift retailer, 1 Dec 2009 - 9 Dec 2011. 805,830 clean lines, 5,875 customers with an ID (about 85% of sales). |
 | **Unit and target** | Customer with an order in the 365 days before snapshot date *t*; churn = no order in [t, t + 90 days). |
-| **Features** | 13 purchase-history features, computed from data before *t* in the research implementation; the legacy ETL's whole-history country mode is a documented leakage exception: recency (days since last order, average gap), frequency (orders in 90 / 365 days / all time), spend (90 days, prior 90 days, 12 months, average basket), breadth (distinct products, cancelled lines), tenure, UK flag. No personal data. |
+| **Features** | 13 purchase-history features, computed strictly before *t* (the report ETL takes country from the full history; notebook 02 shows test AUC is unchanged to 4 decimal places): recency (days since last order, average gap), frequency (orders in 90 / 365 days / all time), spend (90 days, prior 90 days, 12 months, average basket), breadth (distinct products, cancelled lines), tenure, UK flag. No personal data. |
 | **Design** | Out of time: train on the 1 Mar 2011 snapshot, validate on 1 Jun 2011, refit on both and test on 1 Sep 2011 (labels mature 29 Nov 2011). A 1 Dec 2010 snapshot adds a second CV fold. Random CV over-states AUC by 3.2 points (0.793 vs 0.761) and is not used. |
 | **Report benchmark** | `HistGradientBoostingClassifier` (300 iterations, learning rate 0.05, 15 leaves, 40 rows per leaf, L2 1.0). |
 
@@ -85,7 +85,7 @@ warning.
 
 Rank by **expected margin at risk** (calibrated P(churn) x 30% margin x 12-month spend), not by churn probability. At
 a 10% save rate and £10 per contact, contacting the top 42% nets £15.2K a quarter (90% band £11.6K-£18.5K), vs £5.8K
-for the best list ranked by risk. Swapping in the better model adds about £0.4K. The save rate dominates (£3.7K at 5%,
+for the best list ranked by risk. Swapping in a better model adds little: £0.2K for the regularised logistic, £0.4K for tuned LightGBM. The 42% cut-off is the best point on this same backtest, chosen after seeing the outcomes, so £15.2K is an optimistic figure. The save rate dominates (£3.7K at 5%,
 £102K at 30%) and must be measured with a random hold-out: about 2,040 customers per arm detect a 10% save rate.
 
 ### Limitations and ethics
@@ -99,7 +99,7 @@ for the best list ranked by risk. Swapping in the better model adds about £0.4K
 ### Monitoring and retraining
 
 Feature and score PSI at every scoring run (watch > 0.10, act > 0.25). Calibration ratio on matured labels (act
-outside 0.9-1.1). AUC below 0.72 (the lower end of today's CI) triggers a refit. Keep a 10-20% random hold-out from
+outside 0.9-1.1). AUC below 0.72 (well under today's 95% CI of 0.747 - 0.775) triggers a refit. Keep a 10-20% random hold-out from
 every campaign. Retrain quarterly on the latest two matured snapshots.
 
 ---
@@ -112,7 +112,7 @@ every campaign. Retrain quarterly on the latest two matured snapshots.
 | **Data** | MineThatData / Hillstrom (2008): 64,000 customers randomised 1/3 each to a Mens e-mail, a Womens e-mail or no e-mail; two-week visit, conversion and spend. Randomisation verified: sample-ratio p = 0.90, max \|SMD\| 0.014. |
 | **Model** | Cross-fitted logistic T-learner on visit (5 folds; one model per arm; uplift = P(visit \| e-mail) - P(visit \| none)). Next-best offer = the e-mail with the larger predicted uplift. |
 | **Why visit** | Only 0.9% of customers buy. Rankings trained on spend reach \|z\| 2.1 at best, against 6.4 for the visit-trained ranking of the Womens e-mail. |
-| **Alternatives tested** | LightGBM T-learner and transformed-outcome LightGBM: AUUC within noise of the production model (paired differences -0.0003 to -0.0008). |
+| **Alternatives tested** | LightGBM T-learner and transformed-outcome LightGBM: AUUC within noise of the report's logistic T-learner (paired differences -0.0003 to -0.0008). |
 
 ### Performance
 
@@ -135,8 +135,9 @@ elsewhere. The Womens e-mail works for womens buyers (+7.4 points) and barely fo
 | Model: next-best offer | 777 (506 - 1,054) |
 
 Paired difference, model vs Mens to everyone: +$7 per 1,000 (95% CI -$148 to +$171). **Recommendation: send everyone the
-Mens e-mail and keep a 10% hold-out.** Use the uplift ranking only when contacts are limited: there, the top 10%
-returns 3.6x the spend of a random 10%.
+Mens e-mail and keep a 10% hold-out.** Use the uplift ranking only when contacts are limited. At 5-20% of the base it beats a random list on
+visits (top 10%: +517 extra visits, 90% CI 353 to 685). On spend the top 10% returns $13.1K vs $3.6K for a random 10%
+(90% CI of the difference $1.8K to $15.9K), and from 20% upward the gain cannot be told apart from random.
 
 ### Limitations
 

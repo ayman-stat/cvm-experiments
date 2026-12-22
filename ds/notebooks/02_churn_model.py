@@ -14,7 +14,7 @@
 # %% [markdown]
 # # 02 · Churn model: out-of-time validation, champion vs challenger, and the retention budget
 #
-# **Summary.** The production model is reproduced exactly: test AUC 0.7609, validation 0.783, top-decile churn 77.1% and 43.5% of
+# **Summary.** The report's benchmark model is reproduced exactly: test AUC 0.7609, validation 0.783, top-decile churn 77.1% and 43.5% of
 # churners in the riskiest 30%. It then loses its own champion/challenger test. On the untouched Sep 2011 snapshot, a
 # tuned LightGBM reaches AUC 0.773 (95% CI 0.759-0.786), +0.012 over the champion (paired CI +0.007 to +0.017). A
 # regularised logistic regression reaches 0.770, +0.009 (CI +0.002 to +0.016). The two challengers cannot be told apart, and
@@ -24,8 +24,8 @@
 # seasonal shift. An intercept shift to last year's seasonal ratio can, because it is known on the scoring date: the
 # calibration ratio falls from 1.27 to 1.04 and the Brier score from 0.215 to 0.197. For the budget, *how* customers are
 # ranked matters far more than *which* model ranks them. At a 10% save rate, 30% margin and £10 per contact, contacting the
-# top 42% by expected margin at risk nets £15.2K a quarter (90% band £11.6K-£18.5K). The best list ranked by churn risk
-# nets £5.8K, and the better model adds about £0.4K. The save rate drives the answer (£3.7K at 5%, £102K at 30%), so the
+# top 42% by expected margin at risk nets £15.2K a quarter (90% band £11.6K-£18.5K; the cut-off is the best point on this same backtest, so the figure is optimistic). The best list ranked by churn risk
+# nets £5.8K, and a better model adds £0.2K-£0.4K. The save rate drives the answer (£3.7K at 5%, £102K at 30%), so the
 # next step is a randomised hold-out to measure it: about 2,000 customers per arm to detect a 10% save rate.
 
 # %%
@@ -62,7 +62,7 @@ T0 = time.perf_counter()
 #
 # A churn score is used on a date to decide who gets a contact, and judged by what happens in the next 90 days. The
 # validation design copies that. Each **snapshot** date *t* has features from the 365 days before *t* and a label from the
-# 90 days after it. The production ETL trains on the 1 Mar 2011 snapshot, validates on 1 Jun 2011 and, after refitting on
+# 90 days after it. The report ETL trains on the 1 Mar 2011 snapshot, validates on 1 Jun 2011 and, after refitting on
 # both, scores 1 Sep 2011. That is the test period, untouched until section 5. The labels of the training snapshots end on
 # 29 May and 29 Aug 2011, both before the test date, so no training label comes from the future. A 1 Dec 2010 snapshot is
 # added only to give model comparison a second out-of-time fold.
@@ -99,7 +99,7 @@ headline(ax, "Every label window ends before the next snapshot is scored",
 savefig(fig, "02-design", FIG); plt.show()
 
 # %% [markdown]
-# ## 2. Parity: reproduce the production champion
+# ## 2. Parity: reproduce the report benchmark champion
 #
 # The Power BI report, README and website quote the ETL's numbers, so the notebook must reproduce them before changing
 # anything. The champion is the ETL's `HistGradientBoostingClassifier` with the same 13 features and parameters.
@@ -175,7 +175,7 @@ print(f"Tenure capped at 365 days: PSI {eda.psi(cap(trva)['tenure_days'], cap(te
 # * **RFM rule**: recency x frequency quintile cells, each scored by its churn rate on the training data.
 # * **Regularised logistic**: signed log transform, scaling and L2 penalty in one pipeline, so nothing is fitted outside
 #   the training fold. C is chosen on the Mar -> Jun fold.
-# * **Champion**: the production gradient-boosting model, as in the ETL.
+# * **Champion**: the report benchmark gradient-boosting model, as in the ETL.
 # * **Challenger**: LightGBM tuned with Optuna (30 trials) on the Mar -> Jun fold.
 
 # %%
@@ -268,7 +268,7 @@ tests
 # %% [markdown]
 # **Decision.**
 #
-# * **The production champion is the weakest learned model on the test snapshot.** The tuned LightGBM beats it by +0.012
+# * **The report champion is the weakest learned model on the test snapshot.** The tuned LightGBM beats it by +0.012
 #   AUC (CI +0.007 to +0.017) and the regularised logistic by +0.009 (CI +0.002 to +0.016). The champion is not
 #   distinguishable from the RFM table (+0.003, CI -0.006 to +0.011), although it still beats recency alone by +0.053.
 # * **Why: over-fitting.** The champion grows 300 trees with 15 leaves and 40 rows per leaf on 8,584 rows; sklearn's
@@ -278,9 +278,9 @@ tests
 # * **Recommendation: promote the regularised logistic model.** It matches the tuned LightGBM within noise (+0.003, CI
 #   -0.001 to +0.007, p = 0.10), it can be explained coefficient by coefficient, and it is cheap to monitor and retrain.
 #   The same ranking appeared on the two out-of-time CV folds, so this is not a one-snapshot accident.
-# * **The published numbers do not change.** The Power BI report keeps quoting the production model (0.7609). The switch
+# * **The published numbers do not change.** The Power BI report keeps quoting the benchmark model (0.7609). The switch
 #   is a champion/challenger finding for the next release: shadow-score one quarter, check calibration and segment AUC,
-#   then switch. The rest of this notebook uses the production champion, so every number ties back to the report;
+#   then switch. The rest of this notebook uses the report champion, so every number ties back to the report;
 #   section 10 shows what the swap is worth in money.
 
 # %% [markdown]
@@ -307,7 +307,7 @@ cal
 
 # %% [markdown]
 # The raw champion over-predicts by 13.6 points (calibration ratio 1.27). Isotonic regression fitted on the June snapshot
-# barely moves it (1.24): June churns at 63%, like the training data, so it carries no information about autumn. The
+# barely moves it (1.24): June churns at 63%, like the training data, so it carries no information about autumn (the map was also fitted on the March-only model's scores and applied to the Mar + Jun refit, which handicaps it slightly). The
 # seasonal intercept shift uses three numbers known on 1 Sep 2011 (the Jun 2011 rate, and last year's Sep/Jun ratio). It
 # estimates 52.5% against an actual 50.5% and cuts the Brier score from 0.215 to 0.197 and log loss from 0.629 to 0.575.
 # The AUC is unchanged by construction. From here on, probabilities are the shifted ones.
@@ -340,7 +340,7 @@ savefig(fig, "02-calibration", FIG); plt.show()
 # %%
 fig = evaluate.plot_binary_panel(y_te, {"Champion (seasonal shift)": p_cal, "Challenger": F.shift_to_rate(preds[CL], target_rate),
                                         "Logistic": F.shift_to_rate(preds[LOGIT], target_rate), "Recency only": F.shift_to_rate(preds["Recency only"], target_rate)},
-                                 suptitle="Challenger and logistic out-rank the production champion at the top of the list; all beat recency alone")
+                                 suptitle="Challenger and logistic out-rank the report champion at the top of the list; all beat recency alone")
 plt.show()
 
 # %% [markdown]
@@ -559,7 +559,7 @@ swap = pd.DataFrame(swap).T
 swap
 
 # %% [markdown]
-# Ranking by expected margin at risk earns £15.2K at its optimum (top 42%, 1,801 customers). The best list ranked by churn
+# Ranking by expected margin at risk earns £15.2K at its optimum (top 42%, 1,801 customers), a cut-off picked after seeing these outcomes, so the figure is optimistic. The best list ranked by churn
 # probability earns £5.8K and needs 89% of the base. The riskiest customers are worth little, and contacting them mostly
 # spends £10 on someone with £50-£100 of margin at stake. The better models add £0.2K-£0.4K a quarter over the
 # champion: worth having, but an order of magnitude smaller than the choice of ranking.
@@ -636,7 +636,7 @@ power
 # | Feature drift | PSI of each feature vs the training snapshots, at every scoring run | PSI > 0.10 watch, > 0.25 investigate | Check the source data, then refit |
 # | Score drift | PSI of the score distribution vs the previous quarter | PSI > 0.25 | Review before the campaign goes out |
 # | Calibration | Mean predicted vs observed 90-day churn, once labels mature | Ratio outside 0.9-1.1 | Re-estimate the seasonal intercept |
-# | Discrimination | AUC and top-decile churn on the matured snapshot | AUC < 0.72 (lower bound of today's 95% CI) | Refit on the latest two snapshots |
+# | Discrimination | AUC and top-decile churn on the matured snapshot | AUC < 0.72 (well under today's 95% CI of 0.747-0.775) | Refit on the latest two snapshots |
 # | Business value | Churn in contacted vs random hold-out (keep 10-20% of the list un-contacted) | Save rate CI excludes the planning value | Re-plan the budget |
 #
 # Retraining cadence: quarterly, adding the newest matured snapshot. Calibrate every scoring run with that season's

@@ -6,7 +6,7 @@ publishes before extending it.
 
 [Project overview](../README.md) · [Model card](model_card.md) · [Architecture](../docs/architecture.md) · [Metrics](reports/metrics.json)
 
-> Research and report benchmarks are distinct from a production deployment. Model recommendations require prospective validation before operational adoption.
+> Public-data research, not a deployed system. Model recommendations need prospective validation before anyone acts on them.
 
 ## Lifecycle
 
@@ -18,7 +18,7 @@ publishes before extending it.
 | Modelling | [02 churn model](notebooks/02_churn_model.ipynb) | Report benchmark reproduced (AUC 0.7609); five candidates on identical out-of-time folds; tuned challenger |
 | Evaluation | [02](notebooks/02_churn_model.ipynb), [03 uplift](notebooks/03_uplift_and_policy.ipynb) | Bootstrap CIs, paired tests, seasonal calibration fix, segment AUC, SHAP vs permutation, error analysis, uplift curves and decile calibration |
 | Decision | [02](notebooks/02_churn_model.ipynb) §10, [03](notebooks/03_uplift_and_policy.ipynb) §5-9 | Retention budget curve with sensitivity; policy values with paired CIs; test design (power / MDE) |
-| Deployment | [model_card.md](model_card.md) | Intended use, monitoring thresholds, retraining cadence, the hold-out that measures causal value |
+| Operating plan | [model_card.md](model_card.md) | Intended use, monitoring thresholds, retraining cadence, the hold-out that measures causal value |
 
 ## Results
 
@@ -28,9 +28,9 @@ publishes before extending it.
 | Is it the best model? | No. Tuned LightGBM 0.773 (+0.012, CI +0.007 to +0.017) and regularised logistic 0.770 (+0.009, CI +0.002 to +0.016) beat it; the champion ties a 25-cell RFM table | Paired bootstrap on the untouched Sep 2011 snapshot |
 | Recommended churn model | Regularised logistic: as accurate as the tuned GBM (+0.003, CI -0.001 to +0.007) and transparent | Champion/challenger; the published numbers are unchanged |
 | Are the probabilities right? | Not out of season: 64% predicted vs 50% observed. An intercept shift to last year's seasonal ratio fixes it (Brier 0.215 to 0.197) | Notebook 02 §6 |
-| Who should get a retention contact? | The top 42% by expected margin at risk: £15.2K a quarter (90% band £11.6K-£18.5K) vs £5.8K ranking by churn risk, at a 10% save rate and £10 per contact | Backtest; sensitivity £3.7K-£102K over save rate |
+| Who should get a retention contact? | The top 42% by expected margin at risk: £15.2K a quarter (90% band £11.6K-£18.5K) vs £5.8K ranking by churn risk, at a 10% save rate and £10 per contact. Both cut-offs are the best points on the same backtest, so the figures are optimistic | Backtest; sensitivity £3.7K-£102K over save rate |
 | Should the e-mail be personalised? | No. Next-best offer adds $7 per 1,000 customers over Mens-to-everyone (CI -$148 to +$171) | IPW policy values on the randomised test |
-| Where does targeting pay? | When contacts are limited: the uplift model's top 10% returns 3.6x the spend of a random 10% | Targeting simulator with bootstrap bands |
+| Where does targeting pay? | When contacts are limited: at 5-20% of the base the uplift ranking beats a random list on visits (top 10%: +517, 90% CI 353 to 685). On spend the top 10% returns $13.1K vs $3.6K (90% CI of the difference $1.8K to $15.9K); at 20% or more it cannot be told apart from random | Targeting simulator with bootstrap bands |
 
 ## Key figures
 
@@ -48,7 +48,7 @@ Use Python 3.12 in a clean virtual environment. The [research requirements](../r
 
 ```bash
 python -m venv .venv
-# Activate .venv: source .venv/bin/activate (macOS/Linux), or .venv\\Scripts\\Activate.ps1 (PowerShell)
+# Activate .venv: source .venv/bin/activate (macOS/Linux), or .venv\Scripts\Activate.ps1 (PowerShell)
 python -m pip install -r requirements-research.txt
 python -m pip freeze > environment-local.txt
 python -m pytest -q
@@ -80,5 +80,9 @@ ds/
   figures/         the charts above
   reports/metrics.json   headline numbers written by the notebooks
   model_card.md
-tests/test_features.py   no look-ahead, label window, cleaning rules, customer bridge, uplift and policy estimators
+tests/
+  test_features.py                 no look-ahead, label window, cleaning rules, customer bridge, uplift and policy estimators
+  test_dskit.py, test_evaluation_edge_cases.py   shared metric helpers and edge cases
+  test_cvm_batch.py                batch train/score CLI, point-in-time scoring, artifact checks
+  test_repository_integrity.py     strict-JSON metrics, notebook source pairs, relative doc links
 ```

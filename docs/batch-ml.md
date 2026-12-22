@@ -2,7 +2,7 @@
 
 [Project overview](../README.md) · [Research notebooks](../ds/README.md) · [Model card](../ds/model_card.md)
 
-A separate, executable portfolio implementation of the regularized logistic churn challenger. It does not modify the existing Power BI report, its published benchmark, or the original notebooks. It is not a deployed service.
+A separate, executable portfolio implementation of the regularised logistic churn challenger. It does not modify the existing Power BI report, its published benchmark, or the original notebooks. It is not a deployed service.
 
 ## Architecture
 
@@ -47,7 +47,7 @@ python -m ds.cvm_batch train --transactions .raw/onlineretail/transactions.csv -
 python -m ds.cvm_batch score --transactions .raw/onlineretail/transactions.csv --as-of 2011-09-01 --model artifacts/cvm-model.json --output artifacts/cvm-scores.csv
 ```
 
-The scoring example is a retrospective replay, not a deployment or independent confirmation of the challenger. The regularization setting was informed by the existing research.
+The scoring example is a retrospective replay, not a deployment or independent confirmation of the challenger. The regularisation setting was informed by the existing research.
 
 ## Data and artifact contracts
 

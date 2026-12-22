@@ -1,40 +1,31 @@
 # Customer Value Intelligence
 
-**Churn, uplift modelling and experimentation** · CVM / Customer Analytics
+**Churn, uplift modelling and experimentation** · CVM / Customer Analytics · case study on the portfolio site: *CVM Command Centre*
 
 [![ci](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml/badge.svg)](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml) · [Research notebooks](ds/README.md) · [Model card](ds/model_card.md) · [Architecture](docs/architecture.md) · [Case study](https://mohamedaymanstat.vercel.app/case-studies/cvm-command-centre) · [Portfolio](https://mohamedaymanstat.vercel.app) · [CV](https://mohamedaymanstat.vercel.app/resume.pdf)
 
 **Business question:** Which customers are about to lapse, and which e-mail offer, if any, should each one get?
 
-| Dataset / evidence | Scale or validation | Headline result |
+| Dataset | Validation | Headline result |
 | :--- | :--- | :--- |
-| 805,830 cleaned order lines | 64,000 randomized customers | 0.770 logistic AUC vs 0.761 report benchmark |
+| Online Retail II, 805,830 cleaned order lines | Out-of-time test snapshot (1 Sep 2011) | Regularised logistic AUC 0.770 vs 0.761 for the report benchmark (paired +0.009, 95% CI +0.002 to +0.016) |
+| Hillstrom e-mail test, 64,000 customers | Randomised experiment | Personalised offer adds $7 per 1,000 customers over Mens-to-everyone (95% CI -$148 to +$171) |
 
-**Recommendation:** A simpler regularized logistic model is competitive with tuned LightGBM; the next-best offer shows no statistically clear improvement over a blanket Mens email.
+**Recommendation:** Shadow-score the regularised logistic model for one quarter and promote it over the report benchmark if calibration and segment AUC hold; it matches tuned LightGBM within noise. Send every customer the Mens e-mail and keep a 10% hold-out; the next-best offer shows no clear gain over it.
 
-> **Evidence type: public data.** UCI Online Retail II (a UK online retailer, Dec 2009 - Dec 2011) for churn, and the Hillstrom MineThatData e-mail experiment (64,000 randomised customers) for offer effects. Results are historical analyses or offline simulations unless explicitly identified as randomized experimental estimates. No client or employer data is used, and no deployment is claimed.
+> **Evidence type: public data.** UCI Online Retail II (a UK online retailer, Dec 2009 - Dec 2011) for churn, and the Hillstrom MineThatData e-mail experiment (64,000 randomised customers) for offer effects. The two datasets are analysed separately. Churn and budget figures are historical backtests with stated assumptions; only the Hillstrom comparisons are randomised estimates. No deployment is claimed.
 
 [![Base health — report preview](docs/img/01-base-health.png)](docs/img/01-base-health.png)
 
 **Explore:** [Key findings](#key-findings) · [Research workflow](#research-workflow) · [Research evidence](#research-evidence) · [Dashboard gallery](#dashboard-gallery) · [Reproduce the report](#reproduce-the-report) · [Engineering checks](#engineering-checks)
 
-## Decision context
-
-Prioritise retention contacts and evaluate email policies without confusing churn propensity with treatment effect.
-
-**Evidence boundary:** Two independent public datasets support distinct decisions; no customer-level join is intended. Retention economics are scenario estimates, while the Hillstrom randomized comparison estimates short-term incremental spend.
-
-**Release gate:** The recommended logistic challenger needs prospective shadow validation; do not replace the existing report benchmark without refreshing the report and metrics together.
-
-This is an independent public-data case study, not a deployed client system. See the [architecture and reproducibility guide](docs/architecture.md) and the [model card](ds/model_card.md).
-
 ## Key findings
 
 - The active base fell 42% over the winter, then rebuilt itself on reactivations (2,864 reactivated vs 1,585 new in Dec 2010 - Nov 2011).
-- Only 1 in 5 new customers buys again the next month; 18% are still buying a year later.
+- Only 1 in 5 new customers buys again the next month; 18% buy in their 12th month.
 - Churn model (report benchmark): out-of-time AUC 0.76 vs 0.71 for recency alone, and the top decile churned at 77%. A regularised logistic challenger reaches 0.77.
 - The Mens e-mail lifted two-week spend by $0.77 per customer (p < 0.001): about $16K across 21K treated customers.
-- Mailing the uplift model's top 10% returns 3.6x the incremental two-week spend of mailing a random 10%; beyond 20% of the base the model can't be told apart from random. A personalised next-best offer is no better than mailing everyone the Mens offer (+$7 per 1,000 customers, 95% CI -$148 to +$171).
+- When contacts are capped, the uplift ranking beats a random list on visits at 5-20% of the base (top 10%: +517 extra visits, 90% CI 353 to 685). On spend the gain is noisy (top 10%: $13.1K vs $3.6K, 90% CI of the difference $1.8K to $15.9K) and cannot be told apart from random at 20% or more. A personalised next-best offer is no better than mailing everyone the Mens offer (+$7 per 1,000 customers, 95% CI -$148 to +$171).
 
 ## Semantic model and business intelligence
 
@@ -44,9 +35,9 @@ This is an independent public-data case study, not a deployed client system. See
 
 ## Machine learning
 
-- Churn: gradient boosting on 13 behavioural features, trained on Mar and Jun 2011 snapshots, scored 1 Sep 2011, judged on the next 90 days.
+- Churn: the report benchmark is gradient boosting on 13 behavioural features, trained on the Mar and Jun 2011 snapshots, scored on 1 Sep 2011 and judged on the next 90 days. Notebook 02 compares it with a regularised logistic model and tuned LightGBM on the same split.
 - Uplift: cross-fitted logistic T-learner on visit uplift (spend is too sparse to rank individuals; tested and documented).
-- Policies valued by self-normalised inverse-propensity weighting with bootstrap intervals: randomisation supports identification; the self-normalised ratio estimator is consistent under the usual overlap and independence assumptions, but is not exactly unbiased in finite samples.
+- Policies valued by self-normalised inverse-propensity weighting (Hajek) on the randomised arms, with bootstrap intervals.
 
 ## Research workflow
 
@@ -76,28 +67,25 @@ Three notebooks reproduce every model number in this report, then test it ([ds/R
 
 ## Design
 
-- Identity: **Command centre**: dark mode, violet for treatment, slate for control, mint for gains, pill-tab navigation, KPI tiles.
-- Every page states its finding as the title, names its source in the footer and uses readable field names.
-- Value-driven colour (gradients) on bars, conditional formatting in tables, numbers right-aligned under right-aligned headers.
-- Each report in this portfolio has its own visual identity; see the other repos linked below.
+Dark "command centre" theme. Every page states its finding as the title and names its source in the footer.
 
 ## Data
 
 - [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii): Every transaction of a UK online gift retailer, Dec 2009 - Dec 2011 (805,830 clean order lines). Licence: CC BY 4.0.
-- [MineThatData E-Mail Analytics challenge (Kevin Hillstrom, 2008)](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html): 64,000 customers randomised 1/3 each to a Mens e-mail, a Womens e-mail or no e-mail. Licence: Public research dataset.
+- [MineThatData E-Mail Analytics challenge (Kevin Hillstrom, 2008)](https://blog.minethatdata.com/2008/03/minethatdata-e-mail-analytics-and-data.html): 64,000 customers randomised 1/3 each to a Mens e-mail, a Womens e-mail or no e-mail. Licence: no explicit licence; shared publicly by its author for analysis.
 
-The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licence above.
+The derived CSVs in `data/` are built by `etl/build_data.py` and keep the source licences above. They are not covered by the MIT licence in [LICENSE](LICENSE), which applies to the code.
 
 ## Reproduce the report
 
 1. Open `CVMExperiments.pbip` in Power BI Desktop (October 2026 or later; PBIR and DAX user-defined functions).
 2. Refresh. The model reads `data/*.csv` straight from this GitHub repo (parameter `DataSource` = GitHub), so no setup or gateway is needed.
-3. To rebuild everything from source:
+3. To rebuild everything from source, download the two datasets above and save them as `.raw/onlineretail/online_retail_II.xlsx` and `.raw/hillstrom/hillstrom.csv` (not committed). Then:
 
 ```bash
 pip install pandas numpy scikit-learn scipy openpyxl xlrd pyarrow
-python etl/build_data.py      # source data -> data/*.csv (and models, where relevant)
-python build/model.py         # writes the TMDL semantic model
+python etl/build_data.py      # source data -> data/*.csv and ml/metrics.json
+python build/model.py         # writes the TMDL semantic model (DataSource = GitHub; add --local to read this checkout's data/ folder)
 python build/report.py        # writes the PBIR report
 ```
 

@@ -42,11 +42,11 @@ The notebooks reproduce and challenge the ETL/report results; a notebook challen
 
 ## Evidence and deployment gate
 
-Two independent public datasets support distinct decisions; no customer-level join is intended. Retention economics are scenario estimates, while the Hillstrom randomized comparison estimates short-term incremental spend.
+Two independent public datasets support distinct decisions; no customer-level join is intended. Retention economics are scenario estimates, while the Hillstrom randomised comparison estimates short-term incremental spend.
 
 The recommended logistic challenger needs prospective shadow validation; do not replace the existing report benchmark without refreshing the report and metrics together.
 
-Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. This repository does not assert that such a production service is deployed.
+Operational adoption is a separate decision: agree ownership, data contracts, validation windows, monitoring thresholds, alert handling, access controls and rollback with stakeholders. No such service is deployed from this repository.
 
 ## Architecture decision record: keep research and reporting distinct
 
