@@ -2,7 +2,7 @@
 
 **Churn, uplift modelling and experimentation** · CVM / Customer Analytics
 
-[![ci](https://github.com/ayman-stat/powerbi-cvm-experiments/actions/workflows/ci.yml/badge.svg)](https://github.com/ayman-stat/powerbi-cvm-experiments/actions/workflows/ci.yml) · [Research notebooks](ds/README.md) · [Model card](ds/model_card.md) · [Architecture](docs/architecture.md) · [Case study](https://mohamedaymanstat.vercel.app/case-studies/cvm-command-centre) · [Portfolio](https://mohamedaymanstat.vercel.app) · [CV](https://mohamedaymanstat.vercel.app/resume.pdf)
+[![ci](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml/badge.svg)](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml) · [Research notebooks](ds/README.md) · [Model card](ds/model_card.md) · [Architecture](docs/architecture.md) · [Case study](https://mohamedaymanstat.vercel.app/case-studies/cvm-command-centre) · [Portfolio](https://mohamedaymanstat.vercel.app) · [CV](https://mohamedaymanstat.vercel.app/resume.pdf)
 
 **Business question:** Which customers are about to lapse, and which e-mail offer, if any, should each one get?
 
@@ -124,11 +124,11 @@ These synthetic-data checks do not regenerate the datasets, execute all research
 
 ## Related case studies
 
-- [Olist Marketplace Performance](https://github.com/ayman-stat/powerbi-olist-marketplace): E-commerce / marketplace
-- [Retail Bank Campaign Strategy](https://github.com/ayman-stat/powerbi-bank-campaign-strategy): Banking / direct marketing
-- [Retail Network Performance](https://github.com/ayman-stat/powerbi-retail-network): Retail / store operations
-- [Card Portfolio & Risk](https://github.com/ayman-stat/powerbi-card-portfolio-risk): Payments / cards / credit risk
-- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/powerbi-telecom-churn-value): Telecom / CVM
+- [Olist Marketplace Performance](https://github.com/ayman-stat/olist-marketplace): E-commerce / marketplace
+- [Retail Bank Campaign Strategy](https://github.com/ayman-stat/bank-campaign-strategy): Banking / direct marketing
+- [Retail Network Performance](https://github.com/ayman-stat/retail-network): Retail / store operations
+- [Card Portfolio & Risk](https://github.com/ayman-stat/card-portfolio-risk): Payments / cards / credit risk
+- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/telecom-churn-value): Telecom / CVM
 
 ---
 ## Work with me
