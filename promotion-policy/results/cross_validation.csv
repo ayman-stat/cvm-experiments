@@ -1,0 +1,5 @@
+rule,per_1000,low,high,best_minus_this,gap_low,gap_high
+send to everyone,-55.4795,-70.3176,-40.6414,,,
+segment rule,21.2632,10.074,32.4524,0.16818,-6.3418,6.67816
+"logistic, two models",21.4314,12.5347,30.3281,0,0,0
+"boosting, two models",15.97,6.61579,25.3243,5.46137,0.426825,10.4959

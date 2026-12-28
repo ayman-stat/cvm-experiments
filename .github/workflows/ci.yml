@@ -20,6 +20,6 @@ jobs:
           cache-dependency-path: requirements-ci.txt
       - run: pip install -r requirements-ci.txt
       - name: Lint (ruff)
-        run: ruff check ds tests
+        run: ruff check ds tests promotion-policy
       - name: Unit tests (synthetic data, no raw files needed)
         run: pytest -q

@@ -1,0 +1,9 @@
+rule,contacts,per_1000,low,high,chosen_minus_this,gap_low,gap_high
+send to everyone,41650,-54.0718,-74.531,-33.6125,75.2222,61.8907,88.5538
+segment rule,16103,21.1505,5.64053,36.6604,0,0,0
+"logistic, two models",11697,13.3894,0.229518,26.5493,7.76104,-1.36127,16.8834
+"boosting, two models",13951,13.4426,-0.944614,27.8298,7.70788,-1.1717,16.5875
+"most likely buyers, same size",16103,17.3054,1.73498,32.8758,3.84508,-3.12782,10.818
+"first version: boosting uplift, top 25%",10412,10.7996,-1.51041,23.1096,10.3508,0.0280727,20.6736
+"first version: most likely buyers, top 25%",10412,12.4144,-0.171837,25.0006,8.73608,-0.89709,18.3692
+"random customers, same size",16103,-20.9056,-28.8157,-12.9955,42.056,31.2393,52.8728

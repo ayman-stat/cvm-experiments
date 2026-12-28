@@ -8,6 +8,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E402", "E731", "B905"]
 
 [tool.ruff.lint.per-file-ignores]
+"promotion-policy/promotion_policy.py" = ["E501", "I001"]
 "ds/notebooks/*.py" = ["E501", "E401", "E702", "E703", "B018", "F401", "I001"]
 
 [tool.pytest.ini_options]
