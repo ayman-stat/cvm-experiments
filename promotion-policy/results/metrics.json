@@ -89,5 +89,23 @@
   "purchase_models": {
     "auc_without_promotion": 0.5074913717448257,
     "auc_with_promotion": 0.6696113158475547
+  },
+  "diagnosis": {
+    "train": {
+      "buy_anyway_p": 0.9202048101642247,
+      "reaction_p": 7.485412221732963e-28,
+      "buy_anyway_low": 0.6386684730017418,
+      "buy_anyway_high": 0.9650180940892641,
+      "lift_low": -0.16522548225761788,
+      "lift_high": 2.065762195533896
+    },
+    "test": {
+      "buy_anyway_p": 0.24646871179345892,
+      "reaction_p": 2.080926269366853e-15,
+      "buy_anyway_low": 0.33003300330033003,
+      "buy_anyway_high": 0.8264462809917356,
+      "lift_low": -0.7334963325183375,
+      "lift_high": 2.3978274294054907
+    }
   }
 }

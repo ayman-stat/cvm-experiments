@@ -8,6 +8,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")
 
 from pathlib import Path
 
+import method
 import numpy as np
 import pandas as pd
 import promo
@@ -64,7 +65,7 @@ def evaluate(train, test, chosen):
                          chosen_minus_this=gap["per_1000"], gap_low=gap["low"], gap_high=gap["high"]))
     auc = {f"auc_{n}": float(roc_auc_score(test.purchase[test.t == arm], p[test.t == arm]))
            for arm, n, p in ((0, "without_promotion", p0), (1, "with_promotion", p1))}
-    return pd.DataFrame(rows), masks[chosen], fitted, auc
+    return pd.DataFrame(rows), masks[chosen], fitted, auc, gain
 
 
 def run():
@@ -83,7 +84,7 @@ def run():
                               gap_high=gaps[k]["high"]) for k, v in values.items()])
 
     # 2. read the test set
-    policies, mask, fitted, auc = evaluate(train, test, chosen)
+    policies, mask, fitted, auc, gain = evaluate(train, test, chosen)
     rule = fitted["segment rule"]
     inside, outside = promo.effect(test[mask]), promo.effect(test[~mask])
 
@@ -98,7 +99,12 @@ def run():
     cells = [dict(zip(rule.pair_, key)) | dict(contact=tuple(map(int, key)) in rule.cells_) | promo.effect(g)
              for key, g in train.groupby(list(rule.pair_))]
     tables = {"cross_validation": cv, "policies": policies, "segments_train": pd.DataFrame(cells),
-              "profit_sensitivity": pd.DataFrame(margins)}
+              "profit_sensitivity": pd.DataFrame(margins),
+              "levers": method.levers(promo.effect(train)["lift_pp"] / 100),
+              "hypotheses": method.hypotheses(test, mask, policies, rule.pair_),
+              "budget": method.budget_table(rule, train, test, gain),
+              "rehearsal": method.rehearse(margins[-1]["test_per_group"], inside["rate_control"],
+                                           (0.010, BREAK_EVEN, inside["lift_pp"] / 100, 0.025))}
     for name, table in tables.items():
         table.to_csv(OUT / f"{name}.csv", index=False, float_format="%.6g")
     metrics = {
@@ -112,6 +118,9 @@ def run():
                                        "high": 100 * COST / inside["low_pp"]},
         "purchase_models": auc,
     }
+    metrics["diagnosis"] = {"train": method.diagnose(train, rule.pair_), "test": method.diagnose(test, rule.pair_)}
+    groups = [dict(zip(rule.pair_, map(int, k))) | {"lift": float(v)} for k, v in rule.lift_.items()]
+    (OUT / "rule.json").write_text(json.dumps({"fields": list(rule.pair_), "groups": groups}, indent=2) + "\n", encoding="utf-8")
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2, default=float) + "\n", encoding="utf-8")
     return metrics, tables
 
@@ -119,5 +128,5 @@ def run():
 if __name__ == "__main__":
     m, t = run()
     print(json.dumps(m["choice"]))
-    for name in ("cross_validation", "policies", "segments_train", "profit_sensitivity"):
+    for name in t:
         print(f"\n{name}\n{t[name].round(2).to_string(index=False)}")
