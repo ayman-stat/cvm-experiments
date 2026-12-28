@@ -8,6 +8,36 @@ A retailer ran a randomised test of a promotion. Each contact costs $0.15 and a 
 
 [Notebook with the full analysis](promotion_policy.ipynb) · [Arabic guide to choosing the method (بالعربي)](METHOD_AR.md) · [Results](results)
 
+## The method, step by step
+
+One dataset, taken from the decision to the lessons. Each step answers one question, and the [notebook](promotion_policy.ipynb) follows the same order.
+
+| Step | Question | Answer here |
+|---|---|---|
+| 1. Decision | What can change? | Send to everyone, to some customers, or to nobody |
+| 2. Problem | What counts as success? | Revenue minus contact cost, not the purchase rate |
+| 3. Facts | What happened, and is the data sound? | The split is fair. Purchases rose by 0.96 per 100 customers |
+| 4. Breakdown | Which lever matters? | Alone, the lift would need to rise 59% or the cost fall 37%. Choosing **who** gets it is the open lever |
+| 5. Hypotheses | What would prove us wrong? | Six beliefs, each with the result that would reject it |
+| 6. Tests | Which beliefs survive? | Two supported, one rejected, three not shown |
+| 7. Options | Which choice of customers is best? | A two-field rule, as good as the models. Budget beyond 39% of customers stays unspent |
+| 8. Action | What do we do? | [act.py](act.py) writes the contact list, or contacts nobody if profit is too low |
+| 9. Measurement | How will we know it worked? | A hold-out test with its scale, stop or keep testing rule fixed in advance |
+| 10. Review | What did we get wrong? | Four mistakes, how each was found and what changed |
+
+### The six beliefs
+
+| Belief | Test-set evidence | Verdict |
+|---|---|---|
+| The promotion makes people buy | Lift 0.75 to 1.16 points | Supported |
+| Sending to everyone pays | Lift 0.75 to 1.16 points | Rejected |
+| Some groups react more than others | Difference 1.31 to 2.22 points | Supported |
+| The promotion puts some customers off | Smallest adjusted p = 0.33 | Not shown |
+| The likeliest buyers are the wrong people to target | Rule ahead by −$3 to $11 per 1,000 | Not shown |
+| Machine learning picks better than a simple rule | Rule ahead by −$1 to $17 per 1,000 | Not shown |
+
+"Not shown" means the data cannot settle it, not that it is false. The beliefs organise the analysis. They were not registered before the data was seen.
+
 ## Results on 41,650 test customers
 
 | Who gets it | Customers contacted | Revenue minus contact cost per 1,000 customers (95% interval) |
@@ -36,13 +66,18 @@ The rule is: contact customers with V4 = 2 and V5 = 1 or 3. It clearly beats sen
 
 ![Value of the rule by profit per sale](figures/profit.png)
 
-**A new test.** If the profit is high enough, run a fresh test on the two groups only, half contacted and half not. At $10 per sale that needs at least 8,879 customers per group for 80% power; at $9 it needs 18,346.
+**Budget.** With fewer contacts, fill the better group first. Contacts for customers outside the two groups lose money, so extra budget should stay unspent.
+
+![Value by number of contacts allowed](figures/budget.png)
+
+**A new test.** If the profit is high enough, run a fresh test on the two groups only, half contacted and half not. At $10 per sale that needs at least 8,879 customers per group for 80% power; at $9 it needs 18,346. On simulated customers with the lift measured here, that test says "scale" 81% of the time. At the break-even lift it says so about 2% of the time.
 
 ## Limits
 
 - V1 to V7 are anonymous. The data shows who responds, not why.
 - An earlier version of this study had already looked at the test set. This rule was chosen on training data only, but a new experiment is the only fully fresh check.
-- One product and one campaign with no dates. Repeat purchases, opt-outs and later effects are not recorded.
+- One product and one campaign with no dates. Repeat purchases, opt-outs and later effects are not recorded, so the next test should track them.
+- The contact list and the campaign reading have been tested on this data and on simulated customers, not in a live campaign.
 - The intervals treat the rule as fixed and do not cover changes in customers over time.
 
 ## Run it
@@ -54,15 +89,23 @@ cd promotion-policy
 pip install -r requirements.txt
 python study.py                      # about 40 seconds, writes results/
 jupytext --to ipynb promotion_policy.py && jupyter nbconvert --execute --inplace promotion_policy.ipynb
-pytest ../tests/test_promotion_policy.py
+pytest ../tests/test_promotion_policy.py ../tests/test_promotion_method.py
+```
+
+To build a contact list from a file with `ID`, `V4` and `V5`:
+
+```bash
+python act.py customers.csv contacts.csv --profit 10 --budget 5000 --holdout 0.5
 ```
 
 | File | What it holds |
 |---|---|
 | [promo.py](promo.py) | Data checks, effects, targeting rules, policy value, sample size |
+| [method.py](method.py) | Levers, diagnosis, hypothesis verdicts, budget allocation, campaign reading |
+| [act.py](act.py) | Contact list with a random hold-out |
 | [study.py](study.py) | Cross-validation, test-set evaluation, result tables |
 | [promotion_policy.py](promotion_policy.py) | Source of the notebook |
-| [tests](../tests/test_promotion_policy.py) | Statistics proven by simulation; README numbers checked against the results |
+| [Statistics tests](../tests/test_promotion_policy.py), [method tests](../tests/test_promotion_method.py) | Statistics proven by simulation; README numbers checked against the results |
 
 ## Data
 

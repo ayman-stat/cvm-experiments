@@ -93,7 +93,7 @@ The report and model are generated from code (`build/`, using a shared design to
 
 ## Promotion targeting study
 
-[Who should get the promotion?](promotion-policy/README.md) A second randomised experiment (126,184 customers, Udacity exercise data). Sending a $0.15 promotion to everyone loses $54 per 1,000 customers. A two-field rule that contacts 39% of them earns $21 (95% CI $6 to $37) on held-out customers and matches the uplift models, as long as a sale earns more than about $7.33 in profit.
+[Who should get the promotion?](promotion-policy/README.md) A second randomised experiment (126,184 customers, Udacity exercise data). Sending a $0.15 promotion to everyone loses $54 per 1,000 customers. A two-field rule that contacts 39% of them earns $21 (95% CI $6 to $37) on held-out customers and matches the uplift models, as long as a sale earns more than about $7.33 in profit. The notebook takes the problem through ten steps, from the decision and the hypotheses to the contact list, the next test and a review of the mistakes.
 
 ## Executable ML workflow
 

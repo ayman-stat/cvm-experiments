@@ -1,0 +1,7 @@
+belief,proved_wrong_if,evidence,verdict
+The promotion makes people buy,The lift interval includes zero,Lift 0.75 to 1.16 points,supported
+Sending to everyone pays,The lift interval sits below 1.5 points,Lift 0.75 to 1.16 points,rejected
+Some groups react more than others,No difference between the chosen groups and the rest,Difference 1.31 to 2.22 points,supported
+The promotion puts some customers off,No group shows a reliable drop,Smallest adjusted p = 0.33,not shown
+The likeliest buyers are the wrong people to target,Targeting them does as well as the rule,"Rule ahead by −$3 to $11 per 1,000",not shown
+Machine learning picks better than a simple rule,The model is not ahead of the rule,"Rule ahead by −$1 to $17 per 1,000",not shown
