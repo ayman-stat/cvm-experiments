@@ -91,6 +91,10 @@ python build/report.py        # writes the PBIR report
 
 The report and model are generated from code (`build/`, using a shared design toolkit), so every visual, measure and page is reviewable in a diff.
 
+## Promotion targeting study
+
+[Who should get the promotion?](promotion-policy/README.md) A second randomised experiment (126,184 customers, Udacity exercise data). Sending a $0.15 promotion to everyone loses $54 per 1,000 customers. A two-field rule that contacts 39% of them earns $21 (95% CI $6 to $37) on held-out customers and matches the uplift models, as long as a sale earns more than about $7.33 in profit.
+
 ## Executable ML workflow
 
 The [batch ML workflow](docs/batch-ml.md) implements point-in-time training, temporal holdout evaluation, a versioned JSON logistic model and local customer scoring. It is tested with synthetic data and kept separate from the published Power BI benchmark.
@@ -99,7 +103,7 @@ The [batch ML workflow](docs/batch-ml.md) implements point-in-time training, tem
 
 ```bash
 python -m pip install -r requirements-ci.txt
-ruff check ds tests
+ruff check ds tests promotion-policy
 pytest -q
 ```
 

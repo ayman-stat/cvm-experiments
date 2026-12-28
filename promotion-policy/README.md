@@ -1,46 +1,69 @@
 # Who should get the promotion?
 
-[الدليل العربي لاختيار المنهج](METHOD_AR.md) · [Study code](study.py) · [Results](results) · [Tests](test_study.py)
+**Don't send it to everyone. Send it to two customer groups, 39% of the base, and only if a sale earns more than about $7.33 in profit.**
 
-**Decision: skip the broad campaign. Test a limited audience before scaling.** In 41,650 held-out records, promoting to everyone increased purchases by 0.96 percentage points (95% CI 0.75–1.16). Each contact costs $0.15. Even counting the full $10 selling price, we need 1.50 points to break even.
+A retailer ran a randomised test of a promotion. Each contact costs $0.15 and a sale brings in $10, so a contact has to add 1.5 purchases per 100 customers to pay for itself. On average it added 0.96, which means the full campaign loses money. In two groups it added 2.05 points (95% interval 1.64 to 2.45), and contacting only those groups pays.
 
-![Incremental revenue after contact cost with 95% confidence intervals](results/decision.svg)
+![Net revenue of each way to choose customers, with 95% intervals](figures/decision.png)
 
-| Rule | Contacts | Estimated change per 1,000 eligible | 95% interval |
-|---|---:|---:|---:|
-| No send | 0 | $0 | Reference |
-| Send to all | 41,650 | −$54.07 | −$74.53 to −$33.61 |
-| Top quarter by purchase probability with offer | 10,412 | +$12.41 | −$0.17 to +$25.00 |
-| Top quarter by predicted incremental purchases | 10,412 | +$10.80 | −$1.51 to +$23.11 |
+[Notebook with the full analysis](promotion_policy.ipynb) · [Arabic guide to choosing the method (بالعربي)](METHOD_AR.md) · [Results](results)
 
-The two targeting rules have the same budget. Their paired difference (uplift minus response) is −$1.61 per 1,000, with a 95% interval of −$6.55 to +$3.32. Neither rule clearly beats doing nothing. These are offline estimates of revenue less contact costs. Product and operating costs are unavailable.
+## Results on 41,650 test customers
 
-## Reproduce
+| Who gets it | Customers contacted | Revenue minus contact cost per 1,000 customers (95% interval) |
+|---|---:|---:|
+| Send to everyone | 41,650 | −$54 (−$75 to −$34) |
+| Same number of random customers | 16,103 | −$21 (−$29 to −$13) |
+| Boosting uplift model | 13,951 | $13 (−$1 to $28) |
+| Logistic uplift model | 11,697 | $13 ($0 to $27) |
+| Same number of most likely buyers | 16,103 | $17 ($2 to $33) |
+| **Two groups (the rule)** | 16,103 | **$21 ($6 to $37)** |
 
-Use Python 3.12 in this directory. The first run downloads the official CSVs and verifies SHA-256. Later runs reuse the local cache.
+The rule is: contact customers with V4 = 2 and V5 = 1 or 3. It clearly beats sending to everyone and choosing at random. Its lead over the models is mostly within noise, so I keep it because it is as good and far simpler: one sentence, no scoring service, easy to check.
+
+## How the rule was chosen
+
+1. **Check the experiment.** Group sizes fit a 50/50 split (p = 0.50 in training, 0.45 in test), and a joint test finds no difference between the groups before the promotion (p = 0.56 and 0.77).
+2. **Compare rules on training data only.** The candidates were a segment rule, a logistic uplift model and a boosting uplift model, valued by five-fold cross-validation repeated four times. The segment search is repeated inside every fold, so it gets no credit for fitting noise. The same two groups won in 18 of 20 folds.
+3. **Take the simplest rule that is not clearly worse than the best.** Segment rule $21, logistic $21, boosting $16 per 1,000.
+4. **Read the test set.** The value is the average of a doubly robust score, using the known 50/50 assignment.
+
+![Extra purchases by customer group, training and test](figures/segments.png)
+
+## What could change the decision
+
+**Profit per sale.** The exercise gives a $10 price, not a margin. The rule breaks even at $7.33 of profit per sale (95% interval $6.12 to $9.12). At $6 it clearly loses money.
+
+![Value of the rule by profit per sale](figures/profit.png)
+
+**A new test.** If the profit is high enough, run a fresh test on the two groups only, half contacted and half not. At $10 per sale that needs at least 8,879 customers per group for 80% power; at $9 it needs 18,346.
+
+## Limits
+
+- V1 to V7 are anonymous. The data shows who responds, not why.
+- An earlier version of this study had already looked at the test set. This rule was chosen on training data only, but a new experiment is the only fully fresh check.
+- One product and one campaign with no dates. Repeat purchases, opt-outs and later effects are not recorded.
+- The intervals treat the rule as fixed and do not cover changes in customers over time.
+
+## Run it
+
+Python 3.12. The first run downloads the two files and checks their SHA-256 hashes.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python study.py
-python -m unittest -v
+cd promotion-policy
+pip install -r requirements.txt
+python study.py                      # about 40 seconds, writes results/
+jupytext --to ipynb promotion_policy.py && jupyter nbconvert --execute --inplace promotion_policy.ipynb
+pytest ../tests/test_promotion_policy.py
 ```
 
-On Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. All tables and the SVG regenerate in [results](results).
+| File | What it holds |
+|---|---|
+| [promo.py](promo.py) | Data checks, effects, targeting rules, policy value, sample size |
+| [study.py](study.py) | Cross-validation, test-set evaluation, result tables |
+| [promotion_policy.py](promotion_policy.py) | Source of the notebook |
+| [tests](../tests/test_promotion_policy.py) | Statistics proven by simulation; README numbers checked against the results |
 
-## Evidence and method
+## Data
 
-[Udacity Starbucks exercise](https://github.com/udacity/DSND_Term2/tree/master/portfolio_exercises/Experiments) · [Training data](https://raw.githubusercontent.com/udacity/DSND_Term2/master/portfolio_exercises/Experiments/data/training.csv) · [Test data](https://raw.githubusercontent.com/udacity/DSND_Term2/master/portfolio_exercises/Experiments/data/Test.csv)
-
-Educational benchmark with anonymous features. Provenance does not establish live Starbucks operating results. One row per ID, 84,534 training and 41,650 test, disjoint IDs. The analysis assumes 1:1 random assignment in both splits, pre-treatment features, consistent measurement and no spillovers. Aggregate outcomes were inspected during source checks. Models fit only on training records. This is an exploratory evaluation without preregistration.
-
-1. **Describe and diagnose.** [Counts and rates](results/experiment.csv) use each arm's own denominator. Maximum absolute training [standardized mean difference](results/balance.csv) is 0.015. Balance cannot prove randomization. In [exploratory training cuts](results/segments.csv), lift is −0.03 points for V4=1 and +1.41 for V4=2. Anonymous variables prevent attribution to a specific business mechanism. Segment intervals are unadjusted for multiple comparisons.
-2. **Predict.** Two histogram gradient boosting models estimate purchase with and without contact from V1–V7, excluding assignment, ID and outcome. [Holdout metrics](results/prediction.csv) include ROC AUC, average precision and Brier score by arm. Control AUC of 0.507 is close to chance. Subtracting this noisy baseline can hurt ranking.
-3. **Estimate effects.** Use the raw difference in rates and a two-sample normal interval for the A/B test. For comparing [policies](results/policies.csv), use an augmented inverse-probability score per test row. With treatment T, purchase Y and predictions p1 and p0, score = p1 − p0 + 2T(Y − p1) − 2(1 − T)(Y − p0). This explains the small difference between raw and adjusted estimates.
-4. **Allocate.** A 25% contact cap is an illustrative constraint. Under equal costs, sort by predicted incremental value and take positive values up to capacity. At $10 this fills all 10,412 slots. The [budget curve](results/curve.csv) forces each quota, while [sensitivity](results/sensitivity.csv) allows unused capacity. With only $5 contribution per sale, 481 contacts clear the predicted threshold and the estimated gain disappears. Avoid selecting the best test-set quota.
-5. **Evaluate.** Average the contact indicator times (value × score − cost) across everyone eligible, then multiply by 1,000. [Paired contrasts](results/paired.csv) subtract policies on the same people. Intervals use ±1.96 standard errors conditional on fitted rules and observed cutoffs. They omit retraining, cutoff uncertainty and drift.
-
-## Next experiment
-
-Freeze one rule in advance. Within its selected audience randomize contact versus silence 1:1 and measure purchases over a fixed window. At a $10 contribution, proceed only if the lower 95% bound on lift exceeds 1.5 points. A [planning calculation](results/pilot.csv) uses 0.756% control conversion, 2.256% at break-even and 2.756% under the alternative. Approximate requirement at 80% power and two-sided 5% significance is 9,718 selected customers per arm. Recalculate using the selected audience's baseline and actual contribution before launch. Monitor opt-outs, contact delivery and assignment balance. No follow-up campaign was run.
+[Udacity portfolio exercise](https://github.com/udacity/DSND_Term2/tree/master/portfolio_exercises/Experiments), described there as a take-home assignment Starbucks gave to job candidates. Nothing shows that it holds real sales, so read it as a benchmark and not as Starbucks results. The source repository has an MIT licence file, while its README states CC BY-NC-ND 4.0. Because the two disagree, no source data is copied here: the code downloads it, and this repository holds only summary tables.

@@ -32,7 +32,8 @@ def test_notebooks_have_reviewable_python_sources():
     assert sources == notebooks
 
 
-@pytest.mark.parametrize("relative", ["README.md", "ds/README.md", "ds/model_card.md", "docs/architecture.md"])
+@pytest.mark.parametrize("relative", ["README.md", "ds/README.md", "ds/model_card.md", "docs/architecture.md",
+                                      "promotion-policy/README.md", "promotion-policy/METHOD_AR.md"])
 def test_relative_documentation_links_resolve(relative):
     path = ROOT / relative
     missing = []

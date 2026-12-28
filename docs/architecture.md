@@ -35,7 +35,7 @@ The notebooks reproduce and challenge the ETL/report results; a notebook challen
 ## Reproduction and review
 
 1. Review data sources, licence and prerequisites in [README](../README.md).
-2. Install the CI environment with `python -m pip install -r requirements-ci.txt`; run `ruff check ds tests` and `pytest -q`.
+2. Install the CI environment with `python -m pip install -r requirements-ci.txt`; run `ruff check ds tests promotion-policy` and `pytest -q`.
 3. Follow the data-science [reproduction instructions](../ds/README.md) with the permitted raw inputs. Record Python and dependency versions, source dataset version and checksums for any externally obtained files.
 4. Rebuild the semantic model and report using the commands in the root README; inspect diffs and refresh in the supported Power BI Desktop version.
 5. Review changes to figures and metrics with the [model card](../ds/model_card.md). Do not silently replace published benchmark results.

@@ -1,130 +1,123 @@
-"""Reproduce from the official Udacity files. No customer data is committed."""
-from chart import draw
+"""Run the study: python study.py. Writes results/metrics.json, CSV tables and figures."""
+from __future__ import annotations
+
+import json
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+
 from pathlib import Path
-from hashlib import sha256
-from urllib.request import urlopen
+
 import numpy as np
 import pandas as pd
-from scipy.stats import norm
-from sklearn.metrics import roc_auc_score, average_precision_score, brier_score_loss
-from sklearn.ensemble import HistGradientBoostingClassifier
-from threadpoolctl import threadpool_limits
+import promo
+from joblib import Parallel, delayed
+from promo import BREAK_EVEN, CANDIDATES, COST, PRICE
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold
 
-ROOT = Path(__file__).resolve().parent
-URL = "https://raw.githubusercontent.com/udacity/DSND_Term2/master/portfolio_exercises/Experiments/data/"
-FILES = {
-    "training.csv": ("4d48190fd0d6a65d3874fa9a9ac79d89007579716366c2cfe140ae999088aa4f", 84534),
-    "Test.csv": ("f5607ca0b2f6a6580ee2085659387b45735e81b41cad97c756ba068fcc06a625", 41650)
-}
-X = [f"V{i}" for i in range(1, 8)]
-PRICE, COST, CAP = 10., .15, .25
+OUT = Path(__file__).resolve().parent / "results"
+REPEATS, FOLDS = 4, 5
 
 
-def load(name):
-    digest, n = FILES[name]
-    path = ROOT / "data" / name
-    path.parent.mkdir(exist_ok=True)
-    raw = path.read_bytes() if path.exists() else urlopen(URL + name, timeout=90).read()
-    if sha256(raw).hexdigest() != digest:
-        raise ValueError(f"Unexpected source bytes: {name}")
-    if not path.exists():
-        path.write_bytes(raw)
-    d = pd.read_csv(path)
-    if (len(d) != n or d.ID.nunique() != n or d.isna().any().any()
-            or set(d.Promotion) != {"Yes", "No"} or set(d.purchase) != {0, 1}
-            or not np.isfinite(d[X]).all().all()):
-        raise ValueError("Data contract failed")
-    return d.assign(t=d.Promotion.eq("Yes").astype(int))
+def _fold(train, fit, held):
+    """Fit every candidate on `fit` and score `held`. The value uses only customers the rule never saw."""
+    a, b = train.iloc[fit], train.iloc[held]
+    models = {k: make().fit(a) for k, make in CANDIDATES.items()}
+    p0, p1 = models["boosting, two models"].purchase(b)
+    gain = PRICE * promo.gain_score(b.t, b.purchase, p0, p1) - COST
+    scores = {k: m.predict(b) for k, m in models.items()}
+    return held, {k: (s > BREAK_EVEN) * gain for k, s in scores.items()}, gain, models["segment rule"]
 
 
-def effect(d):
-    a, b = [d.loc[d.t == t, "purchase"] for t in (1, 0)]
-    diff = a.mean() - b.mean()
-    se = np.sqrt(a.var()/len(a) + b.var()/len(b))
-    return dict(nt=len(a), nc=len(b), buyers_t=a.sum(), buyers_c=b.sum(),
-                rate_t=a.mean(), rate_c=b.mean(), lift_pp=100*diff,
-                low_pp=100*(diff-1.96*se), high_pp=100*(diff+1.96*se),
-                p_value=2*norm.sf(abs(diff/se)))
+def cross_validate(train, repeats=REPEATS, folds=FOLDS, jobs=6):
+    """Value of each rule for customers it was not fitted on, averaged over repeated splits."""
+    strata = 2 * train.t + train.purchase
+    work = [s for r in range(repeats) for s in StratifiedKFold(folds, shuffle=True, random_state=r).split(train, strata)]
+    values = {k: np.zeros(len(train)) for k in CANDIDATES}
+    everyone, picks = np.zeros(len(train)), []
+    for held, v, gain, rule in Parallel(jobs)(delayed(_fold)(train, *s) for s in work):
+        for k in values:
+            values[k][held] += v[k] / repeats
+        everyone[held] += gain / repeats
+        picks.append((rule.pair_, tuple(rule.cells_)))
+    return values, everyone, picks
 
 
-def allocate(score, cap=CAP, floor=-np.inf):
-    """Highest scores first. Stable row order breaks ties independently of outcomes."""
-    idx = np.argsort(-score, kind="stable")[:int(len(score)*cap)]
-    mask = np.zeros(len(score), bool)
-    mask[idx] = score[idx] > floor
-    return mask
-
-
-def pseudo(t, y, p0, p1):
-    # Augmented inverse propensity score for an assumed 50/50 randomized trial.
-    return p1-p0 + 2*t*(y-p1) - 2*(1-t)*(y-p0)
-
-
-def interval(values):
-    mean = values.mean()*1000
-    radius = 1960 * values.std(ddof=1)/np.sqrt(len(values))
-    return dict(net_per_1000=mean, low=mean-radius, high=mean+radius)
+def evaluate(train, test, chosen):
+    """Fit on all training rows and read the test set for the chosen rule and its references."""
+    fitted = {k: make().fit(train) for k, make in CANDIDATES.items()}
+    p0, p1 = fitted["boosting, two models"].purchase(test)
+    gain = PRICE * promo.gain_score(test.t, test.purchase, p0, p1) - COST
+    masks = {"send to everyone": np.ones(len(test), bool)}
+    masks |= {k: m.predict(test) > BREAK_EVEN for k, m in fitted.items()}
+    size = int(masks[chosen].sum())
+    masks["most likely buyers, same size"] = promo.top(p1, size)
+    masks["first version: boosting uplift, top 25%"] = promo.top(p1 - p0, len(test) // 4)
+    masks["first version: most likely buyers, top 25%"] = promo.top(p1, len(test) // 4)
+    values = {k: m * gain for k, m in masks.items()}
+    values["random customers, same size"] = gain * size / len(test)
+    rows = []
+    for k, v in values.items():
+        gap = promo.interval(values[chosen] - v)
+        rows.append(dict(rule=k, contacts=int(masks[k].sum()) if k in masks else size, **promo.interval(v),
+                         chosen_minus_this=gap["per_1000"], gap_low=gap["low"], gap_high=gap["high"]))
+    auc = {f"auc_{n}": float(roc_auc_score(test.purchase[test.t == arm], p[test.t == arm]))
+           for arm, n, p in ((0, "without_promotion", p0), (1, "with_promotion", p1))}
+    return pd.DataFrame(rows), masks[chosen], fitted, auc
 
 
 def run():
-    out = ROOT / "results"
-    out.mkdir(exist_ok=True)
-
-    def save(name, rows):
-        pd.DataFrame(rows).to_csv(out / (name+".csv"), index=False, float_format="%.8g")
-
-    train, test = map(load, FILES)
+    OUT.mkdir(exist_ok=True)
+    train, test = promo.load("training.csv"), promo.load("Test.csv")
     if set(train.ID) & set(test.ID):
-        raise ValueError("Overlapping IDs")
-    save("experiment", [dict(split=s, **effect(d)) for s, d in
-                        [("train", train), ("test", test), ("pooled", pd.concat([train,test]))]])
-    a, b = [train.loc[train.t == t, X] for t in (1, 0)]
-    smd = (a.mean()-b.mean()) / np.sqrt((a.var()+b.var())/2)
-    save("balance", [dict(feature=k, smd=v) for k,v in smd.items()])
-    save("segments", [dict(feature=k, level=v, **effect(g))
-                      for k in ["V1","V4","V5","V6","V7"] for v,g in train.groupby(k)])
-    t, y = test.t.to_numpy(), test.purchase.to_numpy()
-    preds, metrics = [], []
-    for arm in (0, 1):
-        d = train[train.t == arm]
-        model = HistGradientBoostingClassifier(max_iter=90, learning_rate=.06,
-            max_leaf_nodes=7, min_samples_leaf=250, l2_regularization=3,
-            early_stopping=False, random_state=42)
-        model.fit(d[X], d.purchase)
-        p = model.predict_proba(test[X])[:, 1]
-        preds.append(p)
-        j = t == arm
-        metrics.append(dict(arm=arm, prevalence=y[j].mean(), predicted=p[j].mean(),
-            auc=roc_auc_score(y[j],p[j]), avg_precision=average_precision_score(y[j],p[j]),
-            brier=brier_score_loss(y[j],p[j])))
-    save("prediction", metrics)
-    p0, p1 = preds
-    tau = p1-p0
-    z = pseudo(t,y,p0,p1)
-    policies = {"No send": np.zeros(len(t)), "All": np.ones(len(t)),
-                "Response": allocate(p1), "Uplift": allocate(tau),
-                "Economic": allocate(tau, CAP, COST/PRICE)}
-    net = {k:m*(PRICE*z-COST) for k,m in policies.items()}
-    save("policies", [dict(policy=k, contacts=int(m.sum()), cost=COST*m.sum(),
-                           **interval(net[k])) for k,m in policies.items()])
-    save("paired", [dict(comparison=k+" minus "+b, **interval(net[k]-net[b]))
-                    for k,b in [("Uplift","Response"),("Economic","All"),("Economic","Response")]])
-    save("sensitivity", [dict(value=v, cap=c, contacts=int(m.sum()), **interval(m*(v*z-COST)))
-        for v in (5, 7.5, 10) for c in (.1,.25,.5,1.)
-        for m in [allocate(tau,c,COST/v)]])
-    save("curve", [dict(rank=k, cap=i/20, **interval(allocate(scores,i/20)*(PRICE*z-COST)))
-                   for k,scores in [("Response",p1),("Uplift",tau)] for i in range(1,21)])
-    # Approximate per-arm size for a two-sided 5% superiority test above break-even.
-    base = train.loc[train.t==0,"purchase"].mean()
-    null, alt = base+COST/PRICE, base+COST/PRICE+.005
-    var = lambda p: p*(1-p)+base*(1-base)
-    n = ((norm.ppf(.975)*np.sqrt(var(null))+norm.ppf(.8)*np.sqrt(var(alt)))/.005)**2
-    save("pilot", [dict(control=base, null_treated=null, alt_treated=alt,
-                        n_per_arm=int(np.ceil(n)))])
-    draw(out)
-    print((out / "policies.csv").read_text())
+        raise ValueError("Training and test share customers")
+    smd, joint = promo.balance(train)
+    _, joint_test = promo.balance(test)
+
+    # 1. choose on training rows only
+    values, everyone, picks = cross_validate(train)
+    chosen, gaps = promo.choose(values)
+    cv = pd.DataFrame([dict(rule="send to everyone", **promo.interval(everyone))]
+                      + [dict(rule=k, **promo.interval(v), best_minus_this=gaps[k]["per_1000"], gap_low=gaps[k]["low"],
+                              gap_high=gaps[k]["high"]) for k, v in values.items()])
+
+    # 2. read the test set
+    policies, mask, fitted, auc = evaluate(train, test, chosen)
+    rule = fitted["segment rule"]
+    inside, outside = promo.effect(test[mask]), promo.effect(test[~mask])
+
+    # 3. what would change the decision, and the next test
+    margins = []
+    for value in (5, 6, 7, 8, 9, 10):
+        v = mask * (value * promo.gain_score(test.t, test.purchase, *fitted["boosting, two models"].purchase(test)) - COST)
+        lift, control = inside["lift_pp"] / 100, inside["rate_control"]
+        need = promo.sample_size(control, lift, COST / value) if lift > COST / value else None
+        margins.append(dict(profit_per_sale=value, break_even_pp=100 * COST / value, **promo.interval(v), test_per_group=need))
+
+    cells = [dict(zip(rule.pair_, key)) | dict(contact=tuple(map(int, key)) in rule.cells_) | promo.effect(g)
+             for key, g in train.groupby(list(rule.pair_))]
+    tables = {"cross_validation": cv, "policies": policies, "segments_train": pd.DataFrame(cells),
+              "profit_sensitivity": pd.DataFrame(margins)}
+    for name, table in tables.items():
+        table.to_csv(OUT / f"{name}.csv", index=False, float_format="%.6g")
+    metrics = {
+        "data": {"train": len(train), "test": len(test), "srm_p_train": promo.srm_pvalue(train.t), "srm_p_test": promo.srm_pvalue(test.t),
+                 "balance_joint_p_train": joint, "balance_joint_p_test": joint_test, "max_abs_smd_train": float(smd.abs().max())},
+        "average_effect": {"train": promo.effect(train), "test": promo.effect(test)},
+        "choice": {"rule": chosen, "fields": list(rule.pair_), "cells": rule.cells_,
+                   "folds_with_same_rule": sum(p == (rule.pair_, tuple(rule.cells_)) for p in picks), "folds": len(picks)},
+        "test_inside_rule": inside, "test_outside_rule": outside,
+        "break_even_profit_per_sale": {"estimate": 100 * COST / inside["lift_pp"], "low": 100 * COST / inside["high_pp"],
+                                       "high": 100 * COST / inside["low_pp"]},
+        "purchase_models": auc,
+    }
+    (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2, default=float) + "\n", encoding="utf-8")
+    return metrics, tables
 
 
 if __name__ == "__main__":
-    with threadpool_limits(limits=1):
-        run()
+    m, t = run()
+    print(json.dumps(m["choice"]))
+    for name in ("cross_validation", "policies", "segments_train", "profit_sensitivity"):
+        print(f"\n{name}\n{t[name].round(2).to_string(index=False)}")

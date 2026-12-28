@@ -1,0 +1,93 @@
+{
+  "data": {
+    "train": 84534,
+    "test": 41650,
+    "srm_p_train": 0.5046149723893336,
+    "srm_p_test": 0.4504927601248231,
+    "balance_joint_p_train": 0.5563936385029244,
+    "balance_joint_p_test": 0.770571587693307,
+    "max_abs_smd_train": 0.014538400164674382
+  },
+  "average_effect": {
+    "train": {
+      "customers": 84534,
+      "treated": 42364,
+      "control": 42170,
+      "buyers_treated": 721,
+      "buyers_control": 319,
+      "rate_treated": 0.017019167217448776,
+      "rate_control": 0.007564619397676073,
+      "lift_pp": 0.9454547819772702,
+      "low_pp": 0.7970969183054084,
+      "high_pp": 1.093812645649132,
+      "se_pp": 0.0756927875876846
+    },
+    "test": {
+      "customers": 41650,
+      "treated": 20748,
+      "control": 20902,
+      "buyers_treated": 339,
+      "buyers_control": 141,
+      "rate_treated": 0.016338924233661074,
+      "rate_control": 0.0067457659554109655,
+      "lift_pp": 0.9593158278250108,
+      "low_pp": 0.754194943637662,
+      "high_pp": 1.1644367120123595,
+      "se_pp": 0.10465351234048405
+    }
+  },
+  "choice": {
+    "rule": "segment rule",
+    "fields": [
+      "V4",
+      "V5"
+    ],
+    "cells": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "folds_with_same_rule": 18,
+    "folds": 20
+  },
+  "test_inside_rule": {
+    "customers": 16103,
+    "treated": 7969,
+    "control": 8134,
+    "buyers_treated": 220,
+    "buyers_control": 58,
+    "rate_treated": 0.027606977036014557,
+    "rate_control": 0.007130563068600934,
+    "lift_pp": 2.0476413967413625,
+    "low_pp": 1.6440730118841813,
+    "high_pp": 2.4512097815985436,
+    "se_pp": 0.20590223717203127
+  },
+  "test_outside_rule": {
+    "customers": 25547,
+    "treated": 12779,
+    "control": 12768,
+    "buyers_treated": 119,
+    "buyers_control": 83,
+    "rate_treated": 0.009312152750606463,
+    "rate_control": 0.00650062656641604,
+    "lift_pp": 0.2811526184190423,
+    "low_pp": 0.06396884476495696,
+    "high_pp": 0.4983363920731277,
+    "se_pp": 0.11080804778269661
+  },
+  "break_even_profit_per_sale": {
+    "estimate": 7.3255014397888,
+    "low": 6.119427277341325,
+    "high": 9.123682398270944
+  },
+  "purchase_models": {
+    "auc_without_promotion": 0.5074913717448257,
+    "auc_with_promotion": 0.6696113158475547
+  }
+}
