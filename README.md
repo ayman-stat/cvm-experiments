@@ -1,6 +1,6 @@
-# Customer Value Intelligence
+# CVM Command Centre
 
-**Churn, uplift modelling and experimentation** · CVM / Customer Analytics · case study on the portfolio site: *CVM Command Centre*
+**Churn, uplift modelling and experimentation** · CVM / Customer Analytics
 
 [![ci](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml/badge.svg)](https://github.com/ayman-stat/cvm-experiments/actions/workflows/ci.yml) · [Research notebooks](ds/README.md) · [Model card](ds/model_card.md) · [Architecture](docs/architecture.md) · [Case study](https://mohamedaymanstat.vercel.app/case-studies/cvm-command-centre) · [Portfolio](https://mohamedaymanstat.vercel.app) · [CV](https://mohamedaymanstat.vercel.app/resume.pdf)
 
@@ -17,7 +17,11 @@
 
 [![Base health — report preview](docs/img/01-base-health.png)](docs/img/01-base-health.png)
 
-**Explore:** [Key findings](#key-findings) · [Research workflow](#research-workflow) · [Research evidence](#research-evidence) · [Dashboard gallery](#dashboard-gallery) · [Reproduce the report](#reproduce-the-report) · [Engineering checks](#engineering-checks)
+**Explore:** [Promotion targeting study](#promotion-targeting-study) · [Key findings](#key-findings) · [Research workflow](#research-workflow) · [Research evidence](#research-evidence) · [Dashboard gallery](#dashboard-gallery) · [Reproduce the report](#reproduce-the-report) · [Engineering checks](#engineering-checks)
+
+## Promotion targeting study
+
+[Who should get the promotion?](promotion-policy/README.md) A second randomised experiment (126,184 customers, Udacity exercise data). Sending a $0.15 promotion to everyone loses $54 per 1,000 customers. A two-field rule that contacts 39% of them earns $21 (95% CI $6 to $37) on held-out customers and matches the uplift models, as long as a sale earns more than about $7.33 in profit. The notebook takes the problem through ten steps, from the decision and the hypotheses to the contact list, the next test and a review of the mistakes.
 
 ## Key findings
 
@@ -65,10 +69,6 @@ Three notebooks reproduce every model number in this report, then test it ([ds/R
 | 6. Targeting simulator | <img src="docs/img/06-targeting-simulator.png" width="420"> |
 | 7. About & method | <img src="docs/img/07-about-method.png" width="420"> |
 
-## Design
-
-Dark "command centre" theme. Every page states its finding as the title and names its source in the footer.
-
 ## Data
 
 - [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii): Every transaction of a UK online gift retailer, Dec 2009 - Dec 2011 (805,830 clean order lines). Licence: CC BY 4.0.
@@ -91,10 +91,6 @@ python build/report.py        # writes the PBIR report
 
 The report and model are generated from code (`build/`, using a shared design toolkit), so every visual, measure and page is reviewable in a diff.
 
-## Promotion targeting study
-
-[Who should get the promotion?](promotion-policy/README.md) A second randomised experiment (126,184 customers, Udacity exercise data). Sending a $0.15 promotion to everyone loses $54 per 1,000 customers. A two-field rule that contacts 39% of them earns $21 (95% CI $6 to $37) on held-out customers and matches the uplift models, as long as a sale earns more than about $7.33 in profit. The notebook takes the problem through ten steps, from the decision and the hypotheses to the contact list, the next test and a review of the mistakes.
-
 ## Executable ML workflow
 
 The [batch ML workflow](docs/batch-ml.md) implements point-in-time training, temporal holdout evaluation, a versioned JSON logistic model and local customer scoring. It is tested with synthetic data and kept separate from the published Power BI benchmark.
@@ -114,15 +110,18 @@ These synthetic-data checks do not regenerate the datasets, execute all research
 - The two selected datasets cover separate retail populations; every page names its source.
 - Two-week test outcomes; long-term effects of the e-mails are not observed.
 
-## Related case studies
+## Related projects
 
-- [Olist Marketplace Performance](https://github.com/ayman-stat/olist-marketplace): E-commerce / marketplace
-- [Retail Bank Campaign Strategy](https://github.com/ayman-stat/bank-campaign-strategy): Banking / direct marketing
-- [Retail Network Performance](https://github.com/ayman-stat/retail-network): Retail / store operations
-- [Card Portfolio & Risk](https://github.com/ayman-stat/card-portfolio-risk): Payments / cards / credit risk
-- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/telecom-churn-value): Telecom / CVM
+- [experiment-stats](https://github.com/ayman-stat/experiment-stats): Python package for reading A/B tests and holdouts
+- [churn-scoring-service](https://github.com/ayman-stat/churn-scoring-service): a churn model run as a monitored service
+- [Telecom Churn & Subscriber Value](https://github.com/ayman-stat/telecom-churn-value): churn and retention-offer economics
+- [Card Portfolio & Risk](https://github.com/ayman-stat/card-portfolio-risk): credit scorecard and fraud review
+- [Retail Network Performance](https://github.com/ayman-stat/retail-network): store sales forecasting and promotions
+- [Retail Bank Campaign Strategy](https://github.com/ayman-stat/bank-campaign-strategy): call targeting and contact limits
+- [Olist Marketplace Performance](https://github.com/ayman-stat/olist-marketplace): late-delivery risk and model drift
 
 ---
+
 ## Work with me
 
 Mohamed Ayman, Senior Data Scientist: customer analytics, experimentation and applied statistics. Open to senior roles (remote, or relocating to KSA, UAE or Qatar), part-time contracts and scoped projects.
